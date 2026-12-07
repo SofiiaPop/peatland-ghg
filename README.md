@@ -62,8 +62,10 @@ The nine other models with nested tuning (Ridge, Elastic Net, SVR, KNN, gradient
 |---|---|
 | `README.md` | This file. |
 | `PEATLAND-GHG_full_project.ipynb` | The complete analysis in one notebook, in seven parts: (1) course setup and first look at the data, (2) data exploration and first models, (3) random forests with extra checks, (4) base models with nested tuning, (5) homework 10, (6) robustness checks and SHAP, (7) Extra Trees, XGBoost, stacking and the project graphs. |
+| `homework/` | Course homework notebooks: `IDS2026_HW07.ipynb` and `IDS2026_HW10.ipynb`. |
+| `requirements.txt` | Python packages needed to run the analysis. |
 | `.gitignore` | Keeps checkpoints, system files and the data out of the repository. |
-| `data/` | **Not included** (see *Data* below). Place the three CSV files here or next to the notebook. |
+| Data (three CSV files) | **Not included** (see *Data* below). Place them next to the notebook. |
 
 ### Data (not in this repository)
 
@@ -86,16 +88,16 @@ The data are for course use only and may not be shared or published without the 
 ```bash
 git clone https://github.com/SofiiaPop/peatland-ghg.git
 cd peatland-ghg
-pip install numpy pandas matplotlib seaborn jupyter "scikit-learn>=1.6" xgboost shap seaborn
+pip install -r requirements.txt
 ```
 
 ### 2. Data
 
-Put the three CSV files in the same folder as the notebook. The notebook reads them from `./`. In Google Colab it mounts Google Drive and reads them from `MyDrive/IDS-GroupProject/`. Change `DATA_DIR` in the first code cell if your files are somewhere else.
+Put the three CSV files in the same folder as the notebook. A local run reads them from there. In Google Colab, some parts mount Google Drive and read from `MyDrive/IDS-GroupProject/`, while others read from the current working directory, so the files are needed in both places. The paths are set separately in different parts of the notebook.
 
 ### 3. Run
 
-Open the notebook and choose **Kernel → Restart & Run All**. All random steps use the seed `SEED = 42`, so the numbers above are reproduced exactly.
+Open the notebook and choose **Kernel → Restart & Run All**. All random steps use the seed `SEED = 42`, so repeated runs use the same random splits.
 
 ```bash
 jupyter notebook PEATLAND-GHG_full_project.ipynb
@@ -112,7 +114,7 @@ jupyter notebook PEATLAND-GHG_full_project.ipynb
 2. **Split by site.** We use `GroupKFold(n_splits=10, shuffle=True, random_state=42)` with `groups = site`, so all stations of a site are always in the same round. Every model uses the same 10 rounds.
 3. **Fit the models.** Models are fitted inside a scikit-learn pipeline. Missing environmental values are filled with the median of the training sites in each round, which prevents leakage. The random forests use 500 trees, `max_features = 1/3` and `min_samples_leaf = 3`.
 4. **Score the models.** R² and RMSE are computed over the pooled test predictions, and the RMSE of each round gives the spread. A difference between models only counts if it is larger than its spread across rounds.
-5. **Check robustness.** The checks are: leaf size 1, 3 and 10; five other random site splits; a bootstrap over sites; and leave-regions-out validation. Still to do: target constant +1000, putting the low-depth stations back, removing the stations with moisture > 1, and SHAP values for Models 3 and 4.
+5. **Check robustness.** The checks are: leaf size 1, 3 and 10; five other random site splits; a bootstrap over sites; leave-regions-out validation; target constant +1000; putting the low-depth stations back; and removing the stations with moisture > 1. SHAP values are computed for Models 3 and 4.
 
 ## References
 
