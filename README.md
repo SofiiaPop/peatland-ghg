@@ -31,32 +31,38 @@ The flux measured at the surface is the balance of the two, and the water table 
 
 All scores are measured on sites that the model never saw during training (site-grouped cross-validation).
 
-## Results so far
+## Results
 
-10-fold site-grouped cross-validation, 189 stations from 75 sites. Target: log10(CH4 + 100), CH4 in µg C m⁻² h⁻¹. Spread = standard deviation of the RMSE across the 10 rounds.
+10-fold site-grouped cross-validation, 189 stations from 75 sites. Target: log10(CH4 + 100), CH4 in µg C m⁻² h⁻¹. Spread = standard deviation of the RMSE across the 10 rounds. "Env" = 16 environmental variables, "shares" = methanogen and methanotroph shares, "genera" = 210 genera (CLR).
 
 | Model | Predictors | R² | RMSE | Spread |
 |---|---|---|---|---|
-| Reference | none (mean of the training sites) | −0.04 | 0.680 | 0.18 |
-| Model 1 | soil moisture, linear regression | 0.14 | 0.618 | 0.15 |
-| Model 1b | water table, linear regression | 0.23 | 0.585 | 0.14 |
-| Model 2 | 16 environmental variables, random forest | 0.33 | 0.549 | 0.11 |
-| Model 3 | + methanogen and methanotroph shares | 0.39 | 0.521 | 0.12 |
-| Model 4 | + 210 genera (CLR) | 0.47 | 0.487 | 0.11 |
+| Reference | none (mean of the training sites) | −0.04 | 0.680 | 0.178 |
+| Model 1 | soil moisture, linear regression | 0.14 | 0.618 | 0.152 |
+| Model 1b | water table, linear regression | 0.23 | 0.585 | 0.139 |
+| Model 2 | env, random forest | 0.33 | 0.549 | 0.106 |
+| Model 3 | env + shares, random forest | 0.39 | 0.521 | 0.118 |
+| Model 4 | env + genera, random forest | 0.47 | 0.487 | 0.114 |
+| ET 2 / 3 / 4 | Extra Trees, same three predictor sets | 0.33 / 0.38 / 0.45 | 0.546 / 0.525 / 0.495 | 0.108 / 0.110 / 0.114 |
+| XGB 2 / 3 / 4 | XGBoost, same three predictor sets | 0.29 / 0.37 / 0.46 | 0.565 / 0.532 / 0.491 | 0.095 / 0.106 / 0.101 |
+| Ridge on genera | stage 1 of the stack alone | 0.45 | 0.496 | 0.102 |
+| Stack A | env + microbial score (ridge on genera, then forest) | 0.43 | 0.503 | 0.097 |
+| Stack B | env + shares + microbial score | 0.44 | 0.501 | 0.101 |
+
+The nine other models with nested tuning (Ridge, Elastic Net, SVR, KNN, gradient boosting, MLP, PLS, kernel ridge, Gaussian process) are in Part 4 of the notebook. Elastic Net on env + genera is the best of them (R² 0.55, RMSE 0.449).
 
 - All models clearly beat the reference.
-- Microbes lower the error in 7 of 10 rounds, but the gain (0.03 for Model 3, 0.06 for Model 4) is smaller than its spread. A bootstrap over sites gives 95 % intervals that just include zero. **Our answer to Q3 so far: a small gain, probably positive, not proven.**
-- When whole regions are left out, all scores get worse. The forest on environmental variables alone is then no better than the water-table line.
+- For the random forest, Extra Trees and XGBoost, microbes lower the error in most rounds, but the gain is smaller than its spread. The stack with one microbial score lowers the error in all 10 rounds (Stack A: gain 0.044, spread 0.025).
 - The model underestimates the strongest emitters. It is suitable for screening sites and deciding where to measure, not for emission numbers.
-
-The SHAP analysis (Q4) and the remaining robustness checks (Q5) are in progress.
+- The robustness checks (Q5) and the SHAP analysis (Q4) are in Part 6 of the notebook.
 
 ## Repository contents
 
 | File | Content |
 |---|---|
 | `README.md` | This file. |
-| `IDS2026_HW10_with_task3.ipynb` | Main analysis notebook: data preparation, site-grouped cross-validation, baselines, random forests (Models 2–4), evaluation and robustness checks. It runs on its own from the three CSV files. |
+| `PEATLAND-GHG_full_project.ipynb` | The complete analysis in one notebook, in seven parts: (1) course setup and first look at the data, (2) data exploration and first models, (3) random forests with extra checks, (4) base models with nested tuning, (5) homework 10, (6) robustness checks and SHAP, (7) Extra Trees, XGBoost, stacking and the project graphs. |
+| `.gitignore` | Keeps checkpoints, system files and the data out of the repository. |
 | `data/` | **Not included** (see *Data* below). Place the three CSV files here or next to the notebook. |
 
 ### Data (not in this repository)
@@ -74,13 +80,13 @@ The data are for course use only and may not be shared or published without the 
 ### 1. Requirements
 
 - Python 3.11 or newer (we used 3.13)
-- `numpy`, `pandas`, `matplotlib`, `jupyter`
+- `numpy`, `pandas`, `matplotlib`, `seaborn`, `xgboost`, `shap`, `jupyter`
 - `scikit-learn` **1.6 or newer**, because `GroupKFold(shuffle=True)` was added in 1.6
 
 ```bash
 git clone https://github.com/SofiiaPop/peatland-ghg.git
 cd peatland-ghg
-pip install numpy pandas matplotlib jupyter "scikit-learn>=1.6"
+pip install numpy pandas matplotlib seaborn jupyter "scikit-learn>=1.6" xgboost shap seaborn
 ```
 
 ### 2. Data
@@ -92,7 +98,7 @@ Put the three CSV files in the same folder as the notebook. The notebook reads t
 Open the notebook and choose **Kernel → Restart & Run All**. All random steps use the seed `SEED = 42`, so the numbers above are reproduced exactly.
 
 ```bash
-jupyter notebook IDS2026_HW10_with_task3.ipynb
+jupyter notebook PEATLAND-GHG_full_project.ipynb
 ```
 
 ### 4. What the notebook does

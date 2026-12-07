@@ -1,0 +1,8 @@
+.ipynb_checkpoints/
+__MACOSX/
+.DS_Store
+MIEF-PEAT_CH4_dataset_v0.csv
+CH4_data_dictionary_v0.csv
+CH4_genus_info_v0.csv
+figures/
+results/
